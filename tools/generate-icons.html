@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>アイコン PNG ジェネレーター</title>
+<style>
+  body {
+    font-family: "Hiragino Sans","Yu Gothic","Meiryo",sans-serif;
+    max-width: 720px;
+    margin: 32px auto;
+    padding: 16px;
+    color: #2a2a2a;
+    background: #f4ecd8;
+  }
+  h1 { font-size: 20px; }
+  p { line-height: 1.6; }
+  .preview { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0; }
+  .preview figure { margin: 0; text-align: center; }
+  .preview canvas { border: 1px solid #c9b88f; background: #fff; }
+  .preview figcaption { font-size: 12px; color: #6c5b3f; margin-top: 4px; }
+  button {
+    background: #2c5f8d;
+    color: #fff;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: #224b73; }
+  code { background: #e8dcc4; padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>PWA アイコン PNG ジェネレーター</h1>
+<p>下のボタンを押すと、3 つの PNG (<code>icon-180.png</code>, <code>icon-192.png</code>, <code>icon-512.png</code>) がダウンロードされます。<br>
+ダウンロード後、プロジェクトの <code>icons/</code> フォルダへ移動してください。</p>
+
+<div class="preview">
+  <figure><canvas id="c180" width="180" height="180"></canvas><figcaption>180×180 (iOS)</figcaption></figure>
+  <figure><canvas id="c192" width="192" height="192"></canvas><figcaption>192×192 (PWA)</figcaption></figure>
+  <figure><canvas id="c512" width="512" height="512"></canvas><figcaption>512×512 (PWA)</figcaption></figure>
+</div>
+
+<p><button id="dl">3 つの PNG をダウンロード</button></p>
+
+<script>
+function drawIcon(canvas) {
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const radius = size * 0.1875; // 96/512
+
+  // 背景グラデーション
+  const grad = ctx.createLinearGradient(0, 0, 0, size);
+  grad.addColorStop(0, '#3a78aa');
+  grad.addColorStop(1, '#2c5f8d');
+
+  // 角丸矩形
+  ctx.beginPath();
+  ctx.moveTo(radius, 0);
+  ctx.lineTo(size - radius, 0);
+  ctx.quadraticCurveTo(size, 0, size, radius);
+  ctx.lineTo(size, size - radius);
+  ctx.quadraticCurveTo(size, size, size - radius, size);
+  ctx.lineTo(radius, size);
+  ctx.quadraticCurveTo(0, size, 0, size - radius);
+  ctx.lineTo(0, radius);
+  ctx.quadraticCurveTo(0, 0, radius, 0);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // 「年」の文字
+  ctx.fillStyle = '#f4ecd8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${Math.floor(size * 0.625)}px "Hiragino Sans","Yu Gothic","Meiryo",sans-serif`;
+  ctx.fillText('年', size / 2, size / 2 + size * 0.02);
+}
+
+function downloadCanvas(canvas, filename) {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => { URL.revokeObjectURL(url); resolve(); }, 100);
+    }, 'image/png');
+  });
+}
+
+const targets = [
+  { id: 'c180', file: 'icon-180.png' },
+  { id: 'c192', file: 'icon-192.png' },
+  { id: 'c512', file: 'icon-512.png' }
+];
+
+// 起動時にプレビュー描画
+targets.forEach(({ id }) => drawIcon(document.getElementById(id)));
+
+document.getElementById('dl').addEventListener('click', async () => {
+  for (const { id, file } of targets) {
+    const canvas = document.getElementById(id);
+    drawIcon(canvas);
+    await downloadCanvas(canvas, file);
+    // ブラウザがダウンロードをブロックしないよう少し待つ
+    await new Promise((r) => setTimeout(r, 200));
+  }
+});
+</script>
+</body>
+</html>
